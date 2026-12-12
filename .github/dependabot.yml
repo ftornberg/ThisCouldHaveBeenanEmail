@@ -1,0 +1,66 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Nya versioner väntar 7 dagar (supply chain-attacker); säkerhetsuppdateringar fördröjs inte.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    groups:
+      # Paket med peer-beroenden sinsemellan bumpas tillsammans, även majors,
+      # annars blir varje PR en peer-dep-konflikt. Ett paket hamnar i den
+      # första grupp det matchar, så de här står före npm-minor-patch.
+      # @cloudflare/vitest-plugin har vitest som peer-beroende.
+      cloudflare-toolchain:
+        patterns:
+          - "wrangler"
+          - "@cloudflare/*"
+          - "vitest"
+          - "@vitest/*"
+      # vite-plugin-svelte har både svelte och vite som peer-beroenden, och
+      # svelte-check har typescript som peer-beroende.
+      # @sveltejs/adapter-cloudflare har @sveltejs/kit och wrangler som
+      # peer-beroenden och följer med här.
+      svelte-toolchain:
+        patterns:
+          - "svelte"
+          - "svelte-check"
+          - "typescript"
+          - "@sveltejs/*"
+          - "vite"
+      # drizzle-kit och drizzle-orm följs åt.
+      drizzle:
+        patterns:
+          - "drizzle-*"
+      # Sedan: allt annat minor/patch i EN PR i stället för en per paket.
+      # Majors faller utanför och får egen PR.
+      npm-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # svelte-check 4.7 har peer typescript ^5 || ^6, så TypeScript 7 failar
+      # `npm ci` med ERESOLVE (#16). Ta bort när svelte-check stödjer 7 — då
+      # bumpas de ihop i svelte-toolchain.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Nya versioner väntar 7 dagar (supply chain-attacker); säkerhetsuppdateringar fördröjs inte.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
